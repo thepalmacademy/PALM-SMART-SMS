@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Palm Academy – Smart SMS Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            palm: {
+              950: '#051711',
+              900: '#071f17',
+              800: '#0B3B2C',
+              700: '#0f4e3a',
+              600: '#15664c',
+            },
+            gold: {
+              400: '#F5C542',
+              500: '#D4AF37',
+              600: '#b89428',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass-dark {
+      background: rgba(11, 59, 44, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.16);
+    }
+    .glass-light {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(11, 59, 44, 0.1);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-palm-950 dark:text-white transition-colors duration-200 overflow-x-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-palm-900 border border-slate-200 dark:border-gold-500/30 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-palm-800 dark:text-gold-400">Confirm Action</h3>
+        <button onclick="closeModal('confirm-modal')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-palm-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="text-sm text-slate-600 dark:text-emerald-100/90 space-y-2"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-palm-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-palm-800">Cancel</button>
+        <button id="modal-confirm-btn" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 text-sm font-bold shadow">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Parent Modal -->
+  <div id="add-parent-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-palm-900 border border-slate-200 dark:border-gold-500/30 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-palm-800 dark:text-gold-400">Register Parent / Guardian</h3>
+        <button onclick="closeModal('add-parent-modal')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-palm-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddParent(event)" class="space-y-3 text-sm">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1 opacity-80">Parent Full Name</label>
+            <input id="p-name" required placeholder="e.g., Juma Bakari" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 focus:outline-none focus:ring-2 focus:ring-gold-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 opacity-80">Mobile Phone (TZ)</label>
+            <input id="p-phone" required placeholder="255712345678" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 focus:outline-none focus:ring-2 focus:ring-gold-500">
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1 opacity-80">Linked Student Name</label>
+            <input id="p-student" required placeholder="e.g., Fatma Juma" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 focus:outline-none focus:ring-2 focus:ring-gold-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 opacity-80">Admission Number</label>
+            <input id="p-adm" required placeholder="ZP30609/0099/2026" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 focus:outline-none focus:ring-2 focus:ring-gold-500">
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1 opacity-80">Class & Stream</label>
+            <select id="p-class" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              <option>Form 1A</option><option>Form 2A</option><option>Form 3B</option><option>Standard 7A</option><option>Standard 4B</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1 opacity-80">Status</label>
+            <select id="p-status" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              <option value="Active">Active</option><option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('add-parent-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-palm-700">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold">Save Parent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generic Edit Record Modal (Parent / Student / Employee) -->
+  <div id="edit-record-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-palm-900 border border-slate-200 dark:border-gold-500/30 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="edit-modal-title" class="text-lg font-bold text-palm-800 dark:text-gold-400">Edit Record</h3>
+        <button onclick="closeModal('edit-record-modal')" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-palm-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="edit-record-form" onsubmit="handleSaveEdit(event)" class="space-y-3 text-sm"></form>
+    </div>
+  </div>
+
+  <!-- Layout Shell -->
+  <div class="flex min-h-screen w-full">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-palm-800 text-white border-r border-gold-500/20 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-5 border-b border-palm-700/80 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gold-500 text-palm-950 flex items-center justify-center font-extrabold text-lg shadow-lg">PA</div>
+          <div>
+            <h1 class="font-bold text-sm tracking-wide text-gold-400 leading-tight">THE PALM ACADEMY</h1>
+            <p class="text-[11px] text-emerald-200/80">Smart SMS System</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" class="lg:hidden p-1 rounded-lg hover:bg-palm-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-1"></nav>
+
+      <div class="p-4 border-t border-palm-700/80 text-xs text-emerald-200/80 space-y-1">
+        <div class="flex items-center justify-between">
+          <span>Gateway Status</span>
+          <span class="inline-flex items-center gap-1 text-emerald-400 font-medium">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> SMS not connected
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>SMS Balance</span>
+          <span class="font-bold text-gold-400" id="sidebar-balance">—</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 h-16 px-4 sm:px-6 flex items-center justify-between border-b border-slate-200 dark:border-gold-500/15 bg-white/85 dark:bg-palm-900/85 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-palm-700 hover:bg-slate-100 dark:hover:bg-palm-800">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="font-bold text-lg leading-tight">Dashboard</h2>
+            <p class="text-xs text-slate-500 dark:text-emerald-200/70 hidden sm:block">The Palm Academy • Communication & Results Portal Integration</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-palm-800 dark:text-gold-400 border border-emerald-200 dark:border-gold-500/30">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Super Admin
+          </span>
+          <button onclick="toggleTheme()" title="Toggle Dark/Light Mode" class="p-2 rounded-xl border border-slate-200 dark:border-palm-700 hover:bg-slate-100 dark:hover:bg-palm-800 transition">
+            <i id="theme-icon" data-lucide="sun" class="w-5 h-5 text-gold-500"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main View Content -->
+      <main id="main-content" class="p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6"></main>
+    </div>
+  </div>
+
+  <script>
+    // --- Navigation Definitions (14 items) ---
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'parents', label: 'Parents & Guardians', icon: 'users' },
+      { id: 'students', label: 'Students', icon: 'graduation-cap' },
+      { id: 'employees', label: 'Employees', icon: 'briefcase' },
+      { id: 'bulk-sms', label: 'Send Bulk SMS', icon: 'send' },
+      { id: 'upload-access', label: 'Upload Access Code', icon: 'upload-cloud' },
+      { id: 'results', label: 'Results Notifications', icon: 'award' },
+      { id: 'templates', label: 'SMS Templates', icon: 'file-text' },
+      { id: 'campaigns', label: 'SMS Campaigns', icon: 'megaphone' },
+      { id: 'history', label: 'SMS History', icon: 'history' },
+      { id: 'reports', label: 'Delivery Reports', icon: 'check-circle-2' },
+      { id: 'gateway', label: 'SMS Gateway Settings', icon: 'settings' },
+      { id: 'users', label: 'Users & Permissions', icon: 'shield' },
+      { id: 'settings', label: 'System Settings', icon: 'sliders' },
+    ];
+
+    NAV_ITEMS.push(
+      { id: 'wa-send', label: 'Send WhatsApp', icon: 'message-circle' },
+      { id: 'wa-report', label: 'WhatsApp Report', icon: 'bar-chart-3' },
+      { id: 'wa-history', label: 'WhatsApp History', icon: 'history' },
+      { id: 'wa-settings', label: 'WhatsApp Settings', icon: 'settings' }
+    );
+
+    NAV_ITEMS.push({ id: 'db', label: 'Database', icon: 'database' });
+
+    // --- Mock Production Data ---
+    let parentsData = [
+      { id: 1, name: 'Amina Hassan', phone: '255712445566', students: ['Juma Hassan (Form 2A)', 'Salma Hassan (Std 7A)'], adm: 'ZP30609/0014/2026', status: 'Active' },
+      { id: 2, name: 'Bakari Juma', phone: '255754889900', students: ['Rashid Bakari (Form 1A)'], adm: 'ZP30609/0022/2026', status: 'Active' },
+      { id: 3, name: 'Neema Mwamba', phone: '255682112233', students: ['Baraka Mwamba (Form 3B)', 'Neema Jr (Std 4B)'], adm: 'ZP30609/0031/2026', status: 'Active' },
+      { id: 4, name: 'Hassan Ali', phone: '255784334455', students: ['Aisha Ali (Form 2A)'], adm: 'ZP30609/0045/2026', status: 'Inactive' },
+      { id: 5, name: 'Grace Mushi', phone: '255715667788', students: ['Daniel Mushi (Form 1A)'], adm: 'ZP30609/0058/2026', status: 'Active' },
+    ];
+
+    const studentsData = [
+      // KG (Pre-Primary)
+      { level: 'KG', className: 'KG1', adm: 'ZP30609/0001/2026', name: 'Zainab Omar', parent: 'Omar Said', phone: '255712101102', code: 'KG-4821-A', avg: '92.0%' },
+      { level: 'KG', className: 'KG2', adm: 'ZP30609/0004/2026', name: 'Yusuf Ali', parent: 'Ali Hassan', phone: '255754202303', code: 'KG-7392-B', avg: '89.5%' },
+      // Standard (Primary)
+      { level: 'Standard', className: 'Standard 5', adm: 'ZP30609/0011/2026', name: 'Salma Hassan', parent: 'Amina Hassan', phone: '255712445566', code: 'ST-5519-C', avg: '86.4%' },
+      { level: 'Standard', className: 'Standard 7', adm: 'ZP30609/0018/2026', name: 'Ibrahim Juma', parent: 'Juma Bakari', phone: '255682909100', code: 'ST-9024-D', avg: '90.2%' },
+      // Form (Secondary)
+      { level: 'Form', className: 'Form 1', adm: 'ZP30609/0022/2026', name: 'Rashid Bakari', parent: 'Bakari Juma', phone: '255754889900', code: 'FM-3921-K', avg: '79.2%' },
+      { level: 'Form', className: 'Form 2', adm: 'ZP30609/0014/2026', name: 'Juma Hassan', parent: 'Amina Hassan', phone: '255712445566', code: 'FM-8492-X', avg: '84.5%' },
+      { level: 'Form', className: 'Form 3', adm: 'ZP30609/0031/2026', name: 'Baraka Mwamba', parent: 'Neema Mwamba', phone: '255682112233', code: 'FM-7740-M', avg: '91.0%' },
+    ];
+
+    const LEVEL_CLASSES = {
+      KG: ['All KG Classes', 'KG1', 'KG2'],
+      Standard: ['All Standard Classes', 'Standard 1', 'Standard 2', 'Standard 3', 'Standard 4', 'Standard 5', 'Standard 6', 'Standard 7'],
+      Form: ['All Form Classes', 'Form 1', 'Form 2', 'Form 3'],
+    };
+
+    let activeLevel = 'KG'; // KG | Standard | Form
+    let activeClassFilter = 'All KG Classes';
+    let activeExamName = 'First Term';
+
+    let employeesData = [
+      { id: 1, name: 'Mwl. Rashid Salum', phone: '255712889911', department: 'Mathematics', type: 'Teacher', status: 'Active' },
+      { id: 2, name: 'Mwl. Halima Omar', phone: '255754332211', department: 'English & Literature', type: 'Teacher', status: 'Active' },
+      { id: 3, name: 'Said Juma', phone: '255682776655', department: 'Administration / Bursar', type: 'Non-Teaching', status: 'Active' },
+      { id: 4, name: 'Amina Ally', phone: '255784554433', department: 'Science Lab', type: 'Non-Teaching', status: 'Active' },
+    ];
+
+    const templatesData = [
+      {
+        title: 'Examination Results Notification',
+        category: 'Results',
+        text: 'Dear Parent, The Palm Academy informs you that {term} examination results available.\nVisit our Results Portal:{results_link}\nStudent Name: {student_name}\nStudent ID: {admission_number}\nAccess Code: {access_code}\nThank you'
+      },
+      {
+        title: 'Parent Meeting Notice',
+        category: 'Meetings',
+        text: 'Dear {parent_name}, you are invited to the Parents & Teachers meeting at {school_name} on Saturday at 9:00 AM regarding {class} academic progress.'
+      },
+      {
+        title: 'Fee Payment Reminder',
+        category: 'Finance',
+        text: 'Dear {parent_name}, kindly remember to clear the remaining tuition balance for {student_name} ({class}) before the end of the month. Thank you.'
+      }
+    ];
+
+    const historyData = [
+      { date: '2026-12-21 16:45', recipient: 'Amina Hassan', phone: '255712445566', campaign: 'Form 2A Terminal Results', seg: 2, status: 'Not sent' },
+      { date: '2026-12-21 16:20', recipient: 'Grace Mushi', phone: '255715667788', campaign: 'Parent Meeting Notice', seg: 1, status: 'Sent' },
+      { date: '2026-12-21 15:05', recipient: 'Neema Mwamba', phone: '255682112233', campaign: 'Annual Academic Day', seg: 1, status: 'Processing' },
+      { date: '2026-12-21 14:30', recipient: 'Daniel Mushi', phone: '255715667788', campaign: 'Form 1A Terminal Results', seg: 2, status: 'Pending' },
+    ];
+
+    let activeView = 'dashboard';
+    let smsChartInstance = null;
+    let bulkMessageText = templatesData[0].text;
+    let bulkRecipients = 642;
+    let selectedResultIdx = 0;
+    let editContext = null; // { type: 'parent' | 'student' | 'employee', id/idx }
+
+    // --- Helper Functions ---
+    function toast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = type === 'success'
+        ? 'bg-palm-800 border-gold-500 text-white'
+        : type === 'error' ? 'bg-rose-900 border-rose-400 text-white' : 'bg-amber-600 border-amber-300 text-white';
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border shadow-xl text-sm flex items-center gap-2 ${colors}`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0 text-gold-400"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('theme-icon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+      if (activeView === 'dashboard') renderChart();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden');
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Delivered': 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+        'Active': 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+        'Sent': 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30',
+        'Processing': 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
+        'Pending': 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30',
+        'Failed': 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+        'Inactive': 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30',
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || map['Pending']}">${status}</span>`;
+    }
+
+    function cardClass() {
+      return 'rounded-2xl p-5 bg-white dark:bg-palm-800/70 border border-slate-200 dark:border-gold-500/15 shadow-sm';
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = NAV_ITEMS.map(item => `
+        ${item.id === 'bulk-sms' ? '<p class="px-3 pt-3 text-[10px] font-bold text-gold-400">SMS</p>' : ''}
+        ${item.id === 'db' ? '<p class="px-3 pt-3 text-[10px] font-bold text-gold-400">DATA</p>' : ''}
+        ${item.id === 'wa-send' ? '<p class="px-3 pt-3 text-[10px] font-bold text-gold-400">WHATSAPP</p>' : ''}
+        <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+          activeView === item.id
+            ? 'bg-gold-500 text-palm-950 font-bold shadow-md'
+            : 'text-emerald-100/85 hover:bg-palm-700/70 hover:text-white'
+        }">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">${item.label}</span>
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function navigate(viewId) {
+      activeView = viewId;
+      const item = NAV_ITEMS.find(n => n.id === viewId);
+      document.getElementById('page-title').textContent = item ? item.label : 'Dashboard';
+      renderSidebar();
+      renderView();
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- Chart.js Rendering ---
+    function renderChart() {
+      const ctx = document.getElementById('smsActivityChart');
+      if (!ctx) return;
+      if (smsChartInstance) smsChartInstance.destroy();
+      const isDark = document.documentElement.classList.contains('dark');
+      const tickColor = isDark ? 'rgba(209, 250, 229, 0.7)' : 'rgba(51, 65, 85, 0.8)';
+      smsChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [
+            {
+              label: 'Delivered SMS',
+              data: [1420, 1890, 1650, 2340, 2180, 1120, 1590],
+              borderColor: '#D4AF37',
+              backgroundColor: 'rgba(212, 175, 55, 0.14)',
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2.5,
+            },
+            {
+              label: 'Failed SMS',
+              data: [35, 42, 28, 61, 48, 22, 54],
+              borderColor: '#f43f5e',
+              backgroundColor: 'rgba(244, 63, 94, 0.08)',
+              fill: true,
+              tension: 0.4,
+              borderWidth: 2,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: tickColor } } },
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: { ticks: { color: tickColor }, grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' } }
+          }
+        }
+      });
+    }
+
+    // --- View Renderers ---
+    function renderView() {
+      const main = document.getElementById('main-content');
+      if (activeView === 'db') { renderDatabase(main); lucide.createIcons(); return; }
+      if (activeView.startsWith('wa-')) { renderWhatsApp(main); lucide.createIcons(); return; }
+      if (activeView === 'dashboard') {
+        const stats = [
+          { label: 'Total Registered Parents', val: '642', icon: 'users', color: 'text-emerald-500' },
+          { label: 'Total Registered Students', val: '785', icon: 'graduation-cap', color: 'text-gold-500' },
+          { label: 'Total Registered Employees', val: '48', icon: 'briefcase', color: 'text-sky-500' },
+          { label: 'Total SMS Sent', val: '12,480', icon: 'send', color: 'text-emerald-500' },
+          { label: 'Successful Deliveries', val: '12,190', icon: 'check-circle-2', color: 'text-green-500' },
+          { label: 'Failed SMS Messages', val: '290', icon: 'alert-circle', color: 'text-rose-500' },
+          { label: 'Remaining SMS Balance', val: '—', icon: 'wallet', color: 'text-gold-500' },
+          { label: 'SMS Delivery Rate', val: '97.7%', icon: 'trending-up', color: 'text-emerald-500' },
+        ];
+        main.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${stats.map(s => `
+              <div class="${cardClass()} hover:border-gold-500/40 transition">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-medium text-slate-500 dark:text-emerald-200/75">${s.label}</span>
+                  <i data-lucide="${s.icon}" class="w-4 h-4 ${s.color}"></i>
+                </div>
+                <div class="text-2xl font-extrabold">${s.val}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 ${cardClass()}">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-palm-800 dark:text-gold-400">Real-Time SMS Activity (Last 7 Days)</h3>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-gold-500/15 text-gold-600 dark:text-gold-400 font-semibold">Live</span>
+              </div>
+              <div class="h-64 w-full"><canvas id="smsActivityChart"></canvas></div>
+            </div>
+
+            <div class="${cardClass()} flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-palm-800 dark:text-gold-400 mb-3">Quick Actions</h3>
+                <div class="space-y-2.5">
+                  <button onclick="navigate('bulk-sms')" class="w-full py-2.5 px-4 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold text-sm flex items-center justify-between">
+                    <span>Send Bulk SMS</span><i data-lucide="send" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="navigate('results')" class="w-full py-2.5 px-4 rounded-xl bg-palm-700 hover:bg-palm-600 text-white font-semibold text-sm flex items-center justify-between">
+                    <span>Send Results Notifications</span><i data-lucide="award" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="openModal('add-parent-modal')" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-palm-600 text-sm font-medium flex items-center justify-between hover:bg-slate-100 dark:hover:bg-palm-800">
+                    <span>Register New Parent</span><i data-lucide="user-plus" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mt-4 pt-4 border-t border-slate-200 dark:border-palm-700 text-xs text-slate-500 dark:text-emerald-200/70">
+                Connected Portal: <strong class="text-palm-800 dark:text-gold-400">thepalmacademy2035.blogspot.com</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="${cardClass()} overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-palm-800 dark:text-gold-400">Recent SMS Campaigns</h3>
+              <button onclick="navigate('history')" class="text-xs font-semibold text-gold-600 dark:text-gold-400 hover:underline">View All</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase text-slate-500 dark:text-emerald-200/70 border-b border-slate-200 dark:border-palm-700">
+                  <tr><th class="py-2.5 pr-4">Date</th><th class="py-2.5 pr-4">Campaign</th><th class="py-2.5 pr-4">Recipient</th><th class="py-2.5 pr-4">Segments</th><th class="py-2.5">Status</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                  ${historyData.slice(0, 4).map(h => `
+                    <tr>
+                      <td class="py-3 pr-4 whitespace-nowrap text-xs opacity-80">${h.date}</td>
+                      <td class="py-3 pr-4 font-medium">${h.campaign}</td>
+                      <td class="py-3 pr-4">${h.recipient} <span class="text-xs opacity-60">(${h.phone})</span></td>
+                      <td class="py-3 pr-4">${h.seg}</td>
+                      <td class="py-3">${statusBadge(h.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        renderChart();
+      }
+      else if (activeView === 'bulk-sms') {
+        const vars = ['{parent_name}', '{student_name}', '{admission_number}', '{class}', '{access_code}', '{results_link}', '{school_name}'];
+        main.innerHTML = `
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 ${cardClass()} space-y-4">
+              <h3 class="font-bold text-palm-800 dark:text-gold-400 text-lg">Bulk SMS Composer</h3>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-medium mb-1 opacity-80">Target Audience</label>
+                  <select id="bulk-audience" onchange="updateAudienceCount()" class="w-full rounded-xl px-3 py-2.5 text-sm border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+                    <option value="${parentsData.length}">All Registered Parents (${parentsData.length})</option>
+                    <option value="${studentsData.length}">All Students' Parents (${studentsData.length})</option>
+                    <option value="${employeesData.length}">All Employees (${employeesData.length})</option>
+                    <option value="${employeesData.filter(e => e.type === 'Teacher').length}">Teachers Only (${employeesData.filter(e => e.type === 'Teacher').length})</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1 opacity-80">Insert Variable</label>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${vars.map(v => `<button type="button" onclick="insertVar('${v}')" class="px-2 py-1 rounded-lg text-[11px] font-mono bg-palm-700/10 dark:bg-palm-950 border border-slate-200 dark:border-palm-700 hover:border-gold-500">${v}</button>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 opacity-80">Message Content</label>
+                <textarea id="bulk-editor" rows="6" oninput="onBulkInput()" class="w-full rounded-xl p-3 text-sm border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 focus:outline-none focus:ring-2 focus:ring-gold-500">${bulkMessageText}</textarea>
+                <div id="bulk-metrics" class="flex flex-wrap justify-between gap-2 text-xs mt-2 opacity-80"></div>
+              </div>
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                <button onclick="confirmBulkAction('Send Bulk SMS Now')" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold text-sm shadow">Send Immediately</button>
+                <button onclick="confirmBulkAction('Send Test SMS')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-palm-600 text-sm font-medium hover:bg-slate-100 dark:hover:bg-palm-800">Send Test SMS</button>
+                <button onclick="confirmBulkAction('Schedule SMS Campaign')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-palm-600 text-sm font-medium hover:bg-slate-100 dark:hover:bg-palm-800">Schedule SMS</button>
+              </div>
+            </div>
+            <div class="${cardClass()} flex flex-col">
+              <h3 class="font-bold text-palm-800 dark:text-gold-400 mb-3">Live Phone Preview</h3>
+              <div class="flex-1 rounded-2xl p-4 bg-slate-100 dark:bg-palm-950 border border-slate-200 dark:border-gold-500/25 text-xs leading-relaxed whitespace-pre-wrap" id="phone-preview"></div>
+            </div>
+          </div>
+        `;
+        updateBulkMetrics();
+      }
+      else if (activeView === 'upload-access') {
+        const withCode = studentsData.filter(s => s.code && s.code !== '—').length;
+        main.innerHTML = `
+          <div class="${cardClass()} flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-palm-800 dark:text-gold-400 text-lg">Upload Access Code (Results CSV Only)</h3>
+              <p class="text-xs opacity-75 mt-0.5">Upload a CSV with <span class="font-mono">Student Name, Student ID, Access Code, Parent Phone Number, Class</span>. If a <strong>Student ID</strong> already exists in <strong>Students</strong>, its parent phone number is automatically reused even if left blank here.</p>
+            </div>
+            <button onclick="navigate('results')" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 text-xs font-bold shadow flex items-center gap-1.5">
+              <i data-lucide="award" class="w-4 h-4"></i> View Results Notifications (${withCode})
+            </button>
+          </div>
+
+          ${renderCsvUploadCard('access-code')}
+          <div class="${cardClass()} space-y-2">
+            <h4 class="font-bold text-sm">Auto Sync from Google Sheet</h4>
+            <input id="sync-url" value="${esc(sync.url)}" placeholder="Apps Script web app address (ends in /exec)" class="${waInput}">
+            <input id="sync-key" type="password" placeholder="Sync password" class="${waInput}">
+            <button class="${waBtn}" onclick="syncSheet()">Auto Sync Codes</button>
+          </div>
+
+          <div class="${cardClass()} overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-bold text-sm text-palm-800 dark:text-gold-400">Uploaded Access Codes Ready for Results Notifications (${studentsData.length})</h4>
+              <span class="text-[11px] opacity-65">Auto-synced with Students by Student ID</span>
+            </div>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                <tr>
+                  <th class="py-2 pr-3">Student Name</th>
+                  <th class="py-2 pr-3">Student ID</th>
+                  <th class="py-2 pr-3">Class</th>
+                  <th class="py-2 pr-3">Access Code</th>
+                  <th class="py-2 pr-3">Parent Number</th>
+                  <th class="py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                ${studentsData.map(st => `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-palm-900/50 transition">
+                    <td class="py-2.5 pr-3 font-medium">${st.name}</td>
+                    <td class="py-2.5 pr-3 font-mono text-xs">${st.adm}</td>
+                    <td class="py-2.5 pr-3 text-xs">${st.className}</td>
+                    <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-palm-700 text-gold-400 font-mono text-xs">${st.code || '—'}</span></td>
+                    <td class="py-2.5 pr-3 font-mono text-xs">${st.phone || '<span class="text-rose-500">Missing</span>'}</td>
+                    <td class="py-2.5 text-right whitespace-nowrap">
+                      <button onclick="openEditStudent('${st.adm}')" title="Edit Record" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      else if (activeView === 'results') {
+        const filtered = getFilteredStudents();
+        if (selectedResultIdx >= filtered.length) selectedResultIdx = 0;
+        const s = filtered[selectedResultIdx] || filtered[0];
+        const smsText = s ? buildResultsOnlySMS(s) : '';
+
+        main.innerHTML = `
+          <!-- Top Bar: Results-Only Policy & Exam Selector -->
+          <div class="${cardClass()} flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-palm-800 dark:text-gold-400">Results-Only SMS Notification Center</h3>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                  <i data-lucide="shield-check" class="w-3 h-3"></i> Multi-Child Allowed (1 SMS per Student ID)
+                </span>
+              </div>
+              <p class="text-xs opacity-75 mt-0.5">Duplicate parent phone numbers are intentionally allowed here so parents with multiple children receive each child's separate ID & Access Code.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="exam-select" onchange="activeExamName=this.value; renderView();" class="rounded-xl px-3 py-2 text-xs border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+                <option ${activeExamName === 'First Term' ? 'selected' : ''}>First Term</option>
+                <option ${activeExamName === 'Midterm' ? 'selected' : ''}>Midterm</option>
+                <option ${activeExamName === 'Second Term' ? 'selected' : ''}>Second Term</option>
+                <option ${activeExamName === 'Annual Term' ? 'selected' : ''}>Annual Term</option>
+              </select>
+              <button onclick="confirmResultsBatchSend()" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 text-xs font-bold shadow flex items-center gap-1.5">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Send ${activeLevel} (${filtered.length})
+              </button>
+              <button onclick="confirmResultsSendAll()" class="px-4 py-2 rounded-xl bg-palm-700 hover:bg-palm-600 text-white text-xs font-bold shadow flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> Send ALL (KG+Std+Form: ${studentsData.length})
+              </button>
+            </div>
+          </div>
+
+          <!-- Level Tabs (KG / Standard / Form) + Class Filter -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-palm-900 border border-slate-300 dark:border-palm-700">
+              ${['KG', 'Standard', 'Form'].map(lvl => {
+                const count = studentsData.filter(st => st.level === lvl).length;
+                const label = lvl === 'KG' ? 'KG (Pre-Primary)' : lvl === 'Standard' ? 'Standard (Primary)' : 'Form (Secondary)';
+                return `
+                  <button onclick="setStudentLevel('${lvl}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    activeLevel === lvl ? 'bg-gold-500 text-palm-950 shadow' : 'text-slate-600 dark:text-emerald-100/80 hover:text-palm-900 dark:hover:text-white'
+                  }">
+                    <span>${label}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] ${activeLevel === lvl ? 'bg-palm-950/15 text-palm-950' : 'bg-slate-300/60 dark:bg-palm-800'}">${count}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="text-xs opacity-70 font-medium">Class:</label>
+              <select onchange="activeClassFilter=this.value; selectedResultIdx=0; renderView();" class="rounded-xl px-3 py-2 text-xs border border-slate-300 dark:border-palm-700 bg-white dark:bg-palm-900">
+                ${LEVEL_CLASSES[activeLevel].map(c => `<option ${activeClassFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Table + Live Results-Only SMS Preview -->
+          <div class="grid lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 ${cardClass()} overflow-x-auto">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-bold text-sm text-palm-800 dark:text-gold-400">${activeLevel} Students Ready for Results SMS (${filtered.length})</h4>
+                <span class="text-[11px] opacity-60">Click a row to preview exact SMS</span>
+              </div>
+              ${filtered.length === 0 ? `<p class="text-sm opacity-70 py-8 text-center">No students found in ${activeClassFilter}. Upload a CSV file above to add records.</p>` : `
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                  <tr>
+                    <th class="py-2 pr-3">Student Name</th>
+                    <th class="py-2 pr-3">Student ID</th>
+                    <th class="py-2 pr-3">Class</th>
+                    <th class="py-2 pr-3">Parent Number</th>
+                    <th class="py-2 pr-3">Access Code</th>
+                    <th class="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                  ${filtered.map((st, idx) => `
+                    <tr onclick="selectedResultIdx=${idx};renderView();" class="cursor-pointer transition ${idx === selectedResultIdx ? 'bg-gold-500/15' : 'hover:bg-slate-50 dark:hover:bg-palm-900/50'}">
+                      <td class="py-3 pr-3 font-medium">${st.name}</td>
+                      <td class="py-3 pr-3 font-mono text-xs">${st.adm}</td>
+                      <td class="py-3 pr-3 text-xs">${st.className}</td>
+                      <td class="py-3 pr-3 font-mono text-xs">${st.phone}</td>
+                      <td class="py-3 pr-3"><span class="px-2 py-0.5 rounded bg-palm-700 text-gold-400 font-mono text-xs">${st.code}</span></td>
+                      <td class="py-3 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                        <button onclick="openEditStudent('${st.adm}')" title="Edit Student" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="confirmDeleteStudent('${st.adm}')" title="Delete Student" class="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              `}
+            </div>
+
+            <div class="${cardClass()} flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-1.5 text-emerald-500 text-xs font-bold">
+                  <i data-lucide="lock" class="w-4 h-4"></i> Zero Data Leakage Verified
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-gold-500/15 text-gold-600 dark:text-gold-400 font-semibold">Results Only</span>
+              </div>
+              ${s ? `
+                <p class="text-xs opacity-70 mb-3">Exact SMS to <strong>${s.phone}</strong> for <strong>${s.name}</strong>:</p>
+                <div class="p-4 rounded-2xl bg-slate-100 dark:bg-palm-950 border border-slate-200 dark:border-gold-500/30 text-xs leading-relaxed whitespace-pre-wrap flex-1">${smsText}</div>
+                <div class="mt-3 pt-3 border-t border-slate-200 dark:border-palm-700 flex items-center justify-between text-[11px] opacity-75">
+                  <span>Length: <strong>${smsText.length}</strong> chars</span>
+                  <span>Segments: <strong>${Math.ceil(smsText.length / 153)}</strong></span>
+                </div>
+              ` : `<p class="text-xs opacity-60">Select a student to preview their SMS.</p>`}
+            </div>
+          </div>
+        `;
+      }
+      else if (activeView === 'students') {
+        const filtered = getFilteredStudents();
+        main.innerHTML = `
+          <!-- Level Tabs (KG / Standard / Form) + Class Filter -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex p-1 rounded-2xl bg-slate-200/80 dark:bg-palm-900 border border-slate-300 dark:border-palm-700">
+              ${['KG', 'Standard', 'Form'].map(lvl => {
+                const count = studentsData.filter(st => st.level === lvl).length;
+                const label = lvl === 'KG' ? 'KG (Pre-Primary)' : lvl === 'Standard' ? 'Standard (Primary)' : 'Form (Secondary)';
+                return `
+                  <button onclick="setStudentLevel('${lvl}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    activeLevel === lvl ? 'bg-gold-500 text-palm-950 shadow' : 'text-slate-600 dark:text-emerald-100/80 hover:text-palm-900 dark:hover:text-white'
+                  }">
+                    <span>${label}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] ${activeLevel === lvl ? 'bg-palm-950/15 text-palm-950' : 'bg-slate-300/60 dark:bg-palm-800'}">${count}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select onchange="activeClassFilter=this.value; renderView();" class="rounded-xl px-3 py-2 text-xs border border-slate-300 dark:border-palm-700 bg-white dark:bg-palm-900">
+                ${LEVEL_CLASSES[activeLevel].map(c => `<option ${activeClassFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+              <button onclick="navigate('results')" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 text-xs font-bold">Send Results SMS</button>
+            </div>
+          </div>
+
+          <!-- CSV Upload Zone -->
+          ${renderCsvUploadCard('students')}
+
+          <!-- Students Table -->
+          <div class="${cardClass()} overflow-x-auto">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-palm-800 dark:text-gold-400">${activeLevel} Students Directory (${filtered.length})</h3>
+              <span class="text-xs opacity-60">Showing ${activeClassFilter}</span>
+            </div>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                <tr>
+                  <th class="py-2.5 pr-4">Student Name</th>
+                  <th class="py-2.5 pr-4">Student ID</th>
+                  <th class="py-2.5 pr-4">Class</th>
+                  <th class="py-2.5 pr-4">Parent Name</th>
+                  <th class="py-2.5 pr-4">Parent Number</th>
+                  <th class="py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                ${filtered.map((st, idx) => `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-palm-900/50 transition">
+                    <td class="py-3 pr-4 font-medium">${st.name}</td>
+                    <td class="py-3 pr-4 font-mono text-xs">${st.adm}</td>
+                    <td class="py-3 pr-4">${st.className}</td>
+                    <td class="py-3 pr-4 text-xs">${st.parent || 'Parent'}</td>
+                    <td class="py-3 pr-4 font-mono text-xs">${st.phone}</td>
+                    <td class="py-3 text-right whitespace-nowrap space-x-1">
+                      <button onclick="selectedResultIdx=${idx}; navigate('results');" class="text-xs font-semibold text-gold-600 dark:text-gold-400 hover:underline mr-1">Results SMS</button>
+                      <button onclick="openEditStudent('${st.adm}')" title="Edit Student" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                      <button onclick="confirmDeleteStudent('${st.adm}')" title="Delete Student" class="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      else if (activeView === 'templates') {
+        main.innerHTML = `
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${templatesData.map((t, i) => `
+              <div class="${cardClass()} flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-bold text-palm-800 dark:text-gold-400 text-sm">${t.title}</h4>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gold-500/15 text-gold-600 dark:text-gold-400">${t.category}</span>
+                  </div>
+                  <p class="text-xs opacity-80 whitespace-pre-wrap leading-relaxed bg-slate-50 dark:bg-palm-950 p-3 rounded-xl border border-slate-200 dark:border-palm-700">${t.text}</p>
+                </div>
+                <button onclick="useTemplate(${i})" class="w-full py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold text-xs">Use in Bulk SMS</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      else if (activeView === 'campaigns') {
+        main.innerHTML = `
+          <div class="${cardClass()} overflow-x-auto">
+            <h3 class="font-bold text-palm-800 dark:text-gold-400 mb-4">SMS Campaigns</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                <tr><th class="py-2 pr-4">Campaign Name</th><th class="py-2 pr-4">Category</th><th class="py-2 pr-4">Recipients</th><th class="py-2 pr-4">Status</th><th class="py-2">Date</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                <tr><td class="py-3 pr-4 font-medium">First Term Results (All Levels)</td><td class="py-3 pr-4 text-xs">Results</td><td class="py-3 pr-4">${studentsData.length}</td><td class="py-3 pr-4">${statusBadge('Not sent')}</td><td class="py-3 text-xs opacity-70">2026-12-21</td></tr>
+                <tr><td class="py-3 pr-4 font-medium">Parent Meeting Notice</td><td class="py-3 pr-4 text-xs">Announcement</td><td class="py-3 pr-4">${parentsData.length}</td><td class="py-3 pr-4">${statusBadge('Sent')}</td><td class="py-3 text-xs opacity-70">2026-12-20</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      else if (activeView === 'history' || activeView === 'reports') {
+        const delivered = historyData.filter(h => h.status === 'Delivered').length;
+        const failed = historyData.filter(h => h.status === 'Failed').length;
+        main.innerHTML = `
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div class="${cardClass()}"><div class="text-xs opacity-70">Total Logs</div><div class="text-2xl font-extrabold mt-1">${historyData.length}</div></div>
+            <div class="${cardClass()}"><div class="text-xs opacity-70">Delivered</div><div class="text-2xl font-extrabold text-emerald-500 mt-1">${delivered}</div></div>
+            <div class="${cardClass()}"><div class="text-xs opacity-70">Failed</div><div class="text-2xl font-extrabold text-rose-500 mt-1">${failed}</div></div>
+          </div>
+          <div class="${cardClass()} overflow-x-auto">
+            <h3 class="font-bold text-palm-800 dark:text-gold-400 mb-3">${activeView === 'reports' ? 'Delivery Reports' : 'SMS History'}</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                <tr><th class="py-2 pr-4">Date</th><th class="py-2 pr-4">Recipient</th><th class="py-2 pr-4">Phone</th><th class="py-2 pr-4">Campaign</th><th class="py-2 pr-4">Seg</th><th class="py-2">Status</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                ${historyData.map(h => `
+                  <tr>
+                    <td class="py-2.5 pr-4 text-xs opacity-75 whitespace-nowrap">${h.date}</td>
+                    <td class="py-2.5 pr-4 font-medium">${h.recipient}</td>
+                    <td class="py-2.5 pr-4 font-mono text-xs">${h.phone}</td>
+                    <td class="py-2.5 pr-4 text-xs">${h.campaign}</td>
+                    <td class="py-2.5 pr-4">${h.seg}</td>
+                    <td class="py-2.5">${statusBadge(h.status)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      else if (activeView === 'users') {
+        main.innerHTML = `
+          <div class="${cardClass()} space-y-4">
+            <h3 class="font-bold text-palm-800 dark:text-gold-400">Users & Role-Based Permissions</h3>
+            <table class="w-full text-sm text-left">
+              <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                <tr><th class="py-2 pr-4">Name</th><th class="py-2 pr-4">Role</th><th class="py-2 pr-4">Bulk SMS Access</th><th class="py-2">Status</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                <tr><td class="py-3 pr-4 font-medium">System Super Admin</td><td class="py-3 pr-4 text-xs">Super Administrator</td><td class="py-3 pr-4 text-xs text-emerald-500 font-semibold">Full Access</td><td class="py-3">${statusBadge('Active')}</td></tr>
+                <tr><td class="py-3 pr-4 font-medium">Academic Master</td><td class="py-3 pr-4 text-xs">Academic Admin</td><td class="py-3 pr-4 text-xs text-emerald-500 font-semibold">Results & Classes</td><td class="py-3">${statusBadge('Active')}</td></tr>
+                <tr><td class="py-3 pr-4 font-medium">School Bursar</td><td class="py-3 pr-4 text-xs">Bursar</td><td class="py-3 pr-4 text-xs text-amber-500 font-semibold">Fee Reminders Only</td><td class="py-3">${statusBadge('Active')}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      else if (activeView === 'settings') {
+        main.innerHTML = `
+          <div class="${cardClass()} max-w-2xl space-y-4">
+            <h3 class="font-bold text-palm-800 dark:text-gold-400 text-lg">System Settings</h3>
+            <div class="grid sm:grid-cols-2 gap-4 text-sm">
+              <div><label class="block text-xs font-medium mb-1 opacity-80">School Name</label><input value="The Palm Academy" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+              <div><label class="block text-xs font-medium mb-1 opacity-80">Results Portal URL</label><input value="https://thepalmacademy2035.blogspot.com" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono text-xs"></div>
+              <div><label class="block text-xs font-medium mb-1 opacity-80">Cost per SMS Segment (TZS)</label><input type="number" value="25" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+              <div><label class="block text-xs font-medium mb-1 opacity-80">Default Country Code</label><input value="255 (Tanzania)" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+            </div>
+            <button onclick="toast('System settings saved!')" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold text-sm">Save System Settings</button>
+          </div>
+        `;
+      }
+      else if (activeView === 'parents') {
+        main.innerHTML = `
+          <div class="${cardClass()} space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-palm-800 dark:text-gold-400">Parents & Guardians Directory (${parentsData.length})</h3>
+                <p class="text-xs opacity-70">Edit phone numbers, update linked students, or remove records.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="parent-search" oninput="filterParents()" placeholder="Search name, phone, student..." class="rounded-xl px-3 py-2 text-xs border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+                <button onclick="openModal('add-parent-modal')" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 text-xs font-bold">+ Add Parent</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                  <tr>
+                    <th class="py-2.5 pr-4">Parent Name</th>
+                    <th class="py-2.5 pr-4">Mobile Number</th>
+                    <th class="py-2.5 pr-4">Linked Students</th>
+                    <th class="py-2.5 pr-4">Status</th>
+                    <th class="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="parents-tbody" class="divide-y divide-slate-100 dark:divide-palm-700/60"></tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        renderParentsRows(parentsData);
+      }
+      else if (activeView === 'employees') {
+        main.innerHTML = `
+          <div class="${cardClass()} space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-palm-800 dark:text-gold-400">Employees & Staff Directory (${employeesData.length})</h3>
+                <p class="text-xs opacity-70">Manage teacher and non-teaching staff phone numbers for SMS messaging.</p>
+              </div>
+              <button onclick="openAddEmployee()" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 text-xs font-bold">+ Add Employee</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-xs uppercase opacity-60 border-b border-slate-200 dark:border-palm-700">
+                  <tr>
+                    <th class="py-2.5 pr-4">Full Name</th>
+                    <th class="py-2.5 pr-4">Phone Number</th>
+                    <th class="py-2.5 pr-4">Department</th>
+                    <th class="py-2.5 pr-4">Type</th>
+                    <th class="py-2.5 pr-4">Status</th>
+                    <th class="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-palm-700/60">
+                  ${employeesData.map(emp => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-palm-900/50 transition">
+                      <td class="py-3 pr-4 font-medium">${emp.name}</td>
+                      <td class="py-3 pr-4 font-mono text-xs">${emp.phone}</td>
+                      <td class="py-3 pr-4 text-xs">${emp.department}</td>
+                      <td class="py-3 pr-4 text-xs">${emp.type}</td>
+                      <td class="py-3 pr-4">${statusBadge(emp.status)}</td>
+                      <td class="py-3 text-right whitespace-nowrap">
+                        <button onclick="openEditEmployee(${emp.id})" title="Edit Employee" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="confirmDeleteEmployee(${emp.id})" title="Delete Employee" class="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+      else if (activeView === 'gateway') {
+        main.innerHTML = `
+          <div class="${cardClass()} max-w-2xl space-y-4">
+            <h3 class="font-bold text-palm-800 dark:text-gold-400 text-lg">Tanzania SMS Gateway Configuration</h3>
+            <div class="grid sm:grid-cols-2 gap-4 text-sm">
+              <div>
+                <label class="block text-xs font-medium mb-1 opacity-80">Active Provider</label>
+                <input placeholder="Your SMS provider (add later)" class="w-full rounded-xl px-3 py-2.5 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 opacity-80">Approved Sender ID</label>
+                <input value="PALMACADEMY" class="w-full rounded-xl px-3 py-2.5 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono">
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 opacity-80">API Key (Encrypted)</label>
+                <input type="password" placeholder="Keep on the server" disabled class="w-full rounded-xl px-3 py-2.5 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1 opacity-80">Secret Key (Encrypted)</label>
+                <input type="password" placeholder="Keep on the server" disabled class="w-full rounded-xl px-3 py-2.5 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="toast('No SMS provider connected. Nothing was saved.', 'error')" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold text-sm">Save Configuration</button>
+              <button onclick="toast('No SMS provider connected', 'error')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-palm-600 text-sm font-medium">Check SMS Balance</button>
+            </div>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function detectLevelFromClass(className) {
+      const c = String(className || '').toLowerCase();
+      if (c.includes('kg') || c.includes('pre') || c.includes('baby') || c.includes('nursery')) return 'KG';
+      if (c.includes('std') || c.includes('standard') || c.includes('primary') || c.includes('grade')) return 'Standard';
+      return 'Form';
+    }
+
+    function normalizeClassName(raw, level) {
+      const text = String(raw || '').trim();
+      const matchNum = text.match(/\d+/);
+      if (level === 'KG') return matchNum ? `KG${matchNum[0]}` : (text || 'KG1');
+      if (level === 'Standard') return matchNum ? `Standard ${matchNum[0]}` : (text || 'Standard 1');
+      return matchNum ? `Form ${matchNum[0]}` : (text || 'Form 1');
+    }
+
+    function setStudentLevel(lvl) {
+      activeLevel = lvl;
+      activeClassFilter = LEVEL_CLASSES[lvl][0];
+      selectedResultIdx = 0;
+      renderView();
+    }
+
+    function getFilteredStudents() {
+      return studentsData.filter(st => {
+        if (st.level !== activeLevel) return false;
+        if (activeClassFilter.startsWith('All ')) return true;
+        return st.className === activeClassFilter;
+      });
+    }
+
+    function buildResultsOnlySMS(s) {
+      return `Dear Parent, The Palm Academy informs you that ${activeExamName} examination results available.\nVisit our Results Portal:https://thepalmacademy2035.blogspot.com\nStudent Name: ${s.name}\nStudent ID: ${s.adm}\nAccess Code: ${s.code}\nThank you`;
+    }
+
+    function renderCsvUploadCard(mode = 'results') {
+      const isStudentsMode = mode === 'students';
+      const title = isStudentsMode
+        ? 'Upload Students CSV (Auto-Links Multi-Child Parents)'
+        : 'Upload Access Code CSV (Auto-Matches Student ID & Parent Number)';
+      const desc = isStudentsMode
+        ? 'Columns: <span class="font-mono">Student Name, Student ID, Class, Parent Name, Parent Phone Number</span>. Same parent phone numbers are automatically grouped with all linked children.'
+        : 'Columns: <span class="font-mono">Student Name, Student ID, Access Code, Parent Phone Number, Class</span>. If a <strong>Student ID</strong> matches an existing student, their parent phone number is automatically filled even if blank.';
+      return `
+        <div class="${cardClass()} border-dashed border-2 border-gold-500/40 bg-gold-500/5 dark:bg-palm-900/60">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="p-2.5 rounded-xl bg-gold-500/15 text-gold-600 dark:text-gold-400 shrink-0">
+                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h4 class="font-bold text-sm">${title}</h4>
+                <p class="text-xs opacity-75 mt-0.5">${desc}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="downloadSampleCSV('${mode}')" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-palm-600 text-xs font-semibold hover:bg-white dark:hover:bg-palm-800 flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> ${isStudentsMode ? 'Students Sample CSV' : 'Results Sample CSV'}
+              </button>
+              <label class="cursor-pointer px-4 py-2 rounded-xl bg-palm-800 hover:bg-palm-700 text-white dark:bg-gold-500 dark:hover:bg-gold-400 dark:text-palm-950 text-xs font-bold flex items-center gap-1.5 shadow">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Upload CSV File
+                <input type="file" accept=".csv,.txt" onchange="handleCSVUpload(event, '${mode}')" class="hidden">
+              </label>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function downloadSampleCSV(mode = 'results') {
+      const sample = mode === 'students'
+        ? [
+            'Student Name,Student ID,Class,Parent Name,Parent Phone Number',
+            'Halima Said,ZP30609/0008/2026,KG1,Said Juma,255712334455',
+            'Yusuf Said,ZP30609/0009/2026,Standard 6,Said Juma,255712334455',
+            'Fatma Juma,ZP30609/0055/2026,Form 2,Juma Ali,255682119900',
+          ].join('\n')
+        : [
+            'Student Name,Student ID,Access Code,Parent Number,Class',
+            'Halima Said,ZP30609/0008/2026,KG-6120-F,255712334455,KG1',
+            'Yusuf Said,ZP30609/0009/2026,ST-9041-B,255712334455,Standard 6',
+            'Fatma Juma,ZP30609/0055/2026,FM-4410-H,255682119900,Form 2',
+          ].join('\n');
+      const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = mode === 'students' ? 'palm_academy_students_template.csv' : 'palm_academy_results_template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Downloaded sample CSV template!');
+    }
+
+    function handleCSVUpload(event, mode = 'results') {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = String(e.target.result).split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) {
+          toast('CSV file appears empty or missing data rows.', 'error');
+          return;
+        }
+
+        // Detect delimiter (comma, semicolon, or tab)
+        const headerLine = lines[0];
+        const delimiter = headerLine.includes('\t') ? '\t' : (headerLine.includes(';') ? ';' : ',');
+        const splitRow = (line) => {
+          const result = [];
+          let current = '';
+          let inQuotes = false;
+          for (let c = 0; c < line.length; c++) {
+            const ch = line[c];
+            if (ch === '"') {
+              inQuotes = !inQuotes;
+            } else if (ch === delimiter && !inQuotes) {
+              result.push(current.trim().replace(/^"|"$/g, ''));
+              current = '';
+            } else {
+              current += ch;
+            }
+          }
+          result.push(current.trim().replace(/^"|"$/g, ''));
+          return result;
+        };
+
+        // Map headers explicitly by name so columns never get mixed up
+        const headers = splitRow(headerLine).map(h => h.toLowerCase().trim());
+        const findCol = (keywords, fallbackIdx) => {
+          const idx = keywords.map(k => headers.findIndex(h => h.includes(k))).find(i => i !== -1) ?? -1;
+          return idx !== -1 ? idx : fallbackIdx;
+        };
+
+        const idxName   = findCol(['student name', 'full name', 'name'], 0);
+        const idxAdm    = findCol(['student id', 'admission', 'adm', 'id'], 1);
+        const idxCode   = findCol(['access code', 'code', 'pin'], mode === 'students' ? -1 : 2);
+        const idxParent = findCol(['parent name', 'guardian'], mode === 'students' ? 3 : -1);
+        const idxPhone  = findCol(['parent phone', 'parent number', 'phone', 'mobile', 'tel', 'number'], mode === 'students' ? 4 : 3);
+        const idxClass  = findCol(['class', 'grade', 'form', 'standard', 'level'], mode === 'students' ? 2 : 4);
+
+        const levelCounts = { KG: 0, Standard: 0, Form: 0 };
+        const classCounts = {};
+        let added = 0;
+
+        const rows = lines.slice(1).map(splitRow);
+        const repeated = (col, v) => col !== -1 && v && rows.filter(r => (r[col] || '').trim().toLowerCase() === v.toLowerCase()).length > 1;
+        const rejected = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = splitRow(lines[i]);
+          const name = (cols[idxName] || '').trim();
+          if (!name) continue;
+
+          const adm = (cols[idxAdm] || '').trim();
+          const code = idxCode !== -1 ? (cols[idxCode] || '').trim() : '';
+          const parentName = idxParent !== -1 ? (cols[idxParent] || 'Parent').trim() : 'Parent';
+          const phone = (cols[idxPhone] || '').trim();
+          const rawClass = (cols[idxClass] || '').trim();
+          const level = detectLevelFromClass(rawClass);
+          const className = normalizeClassName(rawClass, level);
+
+          const rowCode = idxCode !== -1 ? (cols[idxCode] || '').trim() : '';
+          const codeTaken = rowCode && studentsData.some(s => s.code === rowCode && s.adm.toLowerCase() !== adm.toLowerCase());
+          if (!adm || repeated(idxAdm, adm) || repeated(idxCode, rowCode) || codeTaken) { rejected.push(i + 1); continue; }
+
+          // Check if Student ID already exists (sync parent phone & access code)
+          const existingStudent = studentsData.find(s => s.adm.toLowerCase() === adm.toLowerCase());
+          const resolvedPhone = phone || (existingStudent ? existingStudent.phone : '');
+
+          if (existingStudent) {
+            if (name) existingStudent.name = name;
+            if (mode !== 'students') existingStudent.code = code;
+            if (resolvedPhone) existingStudent.phone = resolvedPhone;
+            if (rawClass) {
+              existingStudent.level = level;
+              existingStudent.className = className;
+            }
+          } else {
+            studentsData.unshift({
+              level,
+              className,
+              adm,
+              name,
+              parent: parentName,
+              phone: resolvedPhone,
+              code,
+              avg: '—'
+            });
+          }
+
+          // Auto-link to Parent/Guardian record if phone exists (multi-child support)
+          if (resolvedPhone) {
+            const label = `${name} (${className})`;
+            const existingParent = parentsData.find(p => p.phone === resolvedPhone);
+            if (existingParent) {
+              if (!existingParent.students.includes(label)) existingParent.students.push(label);
+            } else {
+              parentsData.unshift({
+                id: Date.now() + i,
+                name: parentName,
+                phone: resolvedPhone,
+                students: [label],
+                adm,
+                status: 'Active'
+              });
+            }
+          }
+
+          levelCounts[level] = (levelCounts[level] || 0) + 1;
+          classCounts[className] = (classCounts[className] || 0) + 1;
+          added++;
+        }
+        event.target.value = '';
+        if (rejected.length) toast(`Not imported, check CSV rows: ${rejected.join(', ')} (missing or repeated ID or code)`, 'error');
+
+        const classSummaryHtml = Object.entries(classCounts)
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([cls, cnt]) => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-palm-800 border border-slate-200 dark:border-gold-500/30 text-xs font-semibold">${cls}: <strong class="text-gold-600 dark:text-gold-400">${cnt}</strong></span>`)
+          .join(' ');
+
+        document.getElementById('modal-title').textContent = `Uploaded & Auto-Categorized (${added} Students)`;
+        document.getElementById('modal-body').innerHTML = `
+          <p class="text-sm">Your CSV file was automatically sorted into the right tabs, classes, and linked parent accounts:</p>
+          <div class="grid grid-cols-3 gap-2 my-3 text-center">
+            <div class="p-2.5 rounded-xl bg-gold-500/10 border border-gold-500/30"><div class="text-lg font-extrabold text-gold-600 dark:text-gold-400">${levelCounts.KG}</div><div class="text-[11px] font-semibold">KG</div></div>
+            <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30"><div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">${levelCounts.Standard}</div><div class="text-[11px] font-semibold">Standard</div></div>
+            <div class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30"><div class="text-lg font-extrabold text-sky-600 dark:text-sky-400">${levelCounts.Form}</div><div class="text-[11px] font-semibold">Form</div></div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">${classSummaryHtml}</div>
+        `;
+        document.getElementById('modal-confirm-btn').onclick = () => closeModal('confirm-modal');
+        openModal('confirm-modal');
+        toast(`Categorized ${added} students & updated multi-child parent links!`);
+        renderView();
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResultsSendAll() {
+      if (studentsData.some(s => !s.code)) return toast('Some students have no access code. Nothing was sent.', 'error');
+      if (studentsData.length === 0) {
+        toast('No students available to send SMS.', 'error');
+        return;
+      }
+      document.getElementById('modal-title').textContent = `Send ALL Results SMS (${studentsData.length} Students)`;
+      document.getElementById('modal-body').innerHTML = `
+        <p>You are about to dispatch <strong>${studentsData.length}</strong> Results-Only SMS messages covering <strong>KG, Standard, and Form</strong> for <strong>${activeExamName}</strong>.</p>
+        <p class="text-xs opacity-75">Duplicate parent phone numbers are <strong>allowed</strong> in this campaign so parents with multiple children receive separate messages with each child's unique Student ID and Access Code.</p>
+      `;
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        closeModal('confirm-modal');
+        studentsData.forEach(st => {
+          historyData.unshift({
+            date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            recipient: st.name,
+            phone: st.phone,
+            campaign: `ALL Levels Results (${activeExamName})`,
+            seg: Math.ceil(buildResultsOnlySMS(st).length / 153),
+            status: 'Not sent'
+          });
+        });
+        toast('SMS is not connected. Nothing was sent.', 'error');
+      };
+      openModal('confirm-modal');
+    }
+
+    function confirmResultsBatchSend() {
+      const filtered = getFilteredStudents();
+      if (filtered.some(s => !s.code)) return toast('Some students here have no access code. Nothing was sent.', 'error');
+      if (filtered.length === 0) {
+        toast('No students in this tab to send SMS.', 'error');
+        return;
+      }
+      document.getElementById('modal-title').textContent = `Send ${activeLevel} Results SMS`;
+      document.getElementById('modal-body').innerHTML = `
+        <p>You are about to dispatch <strong>${filtered.length}</strong> strictly isolated Results-Only SMS messages for <strong>${activeExamName}</strong> (${activeClassFilter}).</p>
+        <p class="text-xs opacity-75">Each parent will receive ONLY their own child's Student ID, Access Code, and Results Portal Link (<span class="font-mono">thepalmacademy2035.blogspot.com</span>).</p>
+      `;
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        closeModal('confirm-modal');
+        filtered.forEach(st => {
+          historyData.unshift({
+            date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            recipient: st.name,
+            phone: st.phone,
+            campaign: `${st.className} Results (${activeExamName})`,
+            seg: Math.ceil(buildResultsOnlySMS(st).length / 153),
+            status: 'Not sent'
+          });
+        });
+        toast('SMS is not connected. Nothing was sent.', 'error');
+      };
+      openModal('confirm-modal');
+    }
+
+    function renderParentsRows(list) {
+      const tbody = document.getElementById('parents-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = list.map(p => `
+        <tr>
+          <td class="py-3 pr-4 font-medium">${p.name}</td>
+          <td class="py-3 pr-4 font-mono text-xs">${p.phone}</td>
+          <td class="py-3 pr-4">
+            <div class="flex flex-wrap gap-1">${p.students.map(s => `<span class="text-xs px-2 py-0.5 rounded-lg bg-palm-700/10 dark:bg-palm-950 border border-slate-200 dark:border-palm-700">${s}</span>`).join('')}</div>
+          </td>
+          <td class="py-3 pr-4">${statusBadge(p.status)}</td>
+          <td class="py-3 text-right whitespace-nowrap">
+            <button onclick="openEditParent(${p.id})" title="Edit Parent" class="p-1.5 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button onclick="confirmDeleteParent(${p.id})" title="Delete Parent" class="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // --- Edit & Delete Handlers (Students, Parents, Employees) ---
+    function openEditStudent(adm) {
+      const s = studentsData.find(x => x.adm === adm);
+      if (!s) return;
+      editContext = { type: 'student', adm };
+      document.getElementById('edit-modal-title').textContent = 'Edit Student Record';
+      document.getElementById('edit-record-form').innerHTML = `
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Student Name</label><input id="ed-name" required value="${s.name}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Student ID</label><input id="ed-adm" required value="${s.adm}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono"></div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Parent Phone Number</label><input id="ed-phone" required value="${s.phone}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Access Code</label><input id="ed-code" required value="${s.code}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono"></div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Level</label>
+            <select id="ed-level" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              ${['KG', 'Standard', 'Form'].map(l => `<option ${s.level === l ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Class</label><input id="ed-class" required value="${s.className}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('edit-record-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-palm-700">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold">Save Changes</button>
+        </div>
+      `;
+      openModal('edit-record-modal');
+    }
+
+    function confirmDeleteStudent(adm) {
+      const s = studentsData.find(x => x.adm === adm);
+      if (!s) return;
+      document.getElementById('modal-title').textContent = 'Delete Student Record';
+      document.getElementById('modal-body').innerHTML = `<p>Are you sure you want to permanently delete <strong>${s.name}</strong> (<span class="font-mono">${s.adm}</span>) and their parent SMS link?</p>`;
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        const idx = studentsData.findIndex(x => x.adm === adm);
+        if (idx > -1) studentsData.splice(idx, 1);
+        closeModal('confirm-modal');
+        toast(`Deleted student ${s.name}`);
+        renderView();
+      };
+      openModal('confirm-modal');
+    }
+
+    function openEditParent(id) {
+      const p = parentsData.find(x => x.id === id);
+      if (!p) return;
+      editContext = { type: 'parent', id };
+      document.getElementById('edit-modal-title').textContent = 'Edit Parent / Guardian';
+      document.getElementById('edit-record-form').innerHTML = `
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Full Name</label><input id="ed-name" required value="${p.name}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Mobile Phone Number</label><input id="ed-phone" required value="${p.phone}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono"></div>
+        </div>
+        <div><label class="block text-xs font-medium mb-1 opacity-80">Status</label>
+          <select id="ed-status" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+            <option value="Active" ${p.status === 'Active' ? 'selected' : ''}>Active</option>
+            <option value="Inactive" ${p.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('edit-record-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-palm-700">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold">Save Changes</button>
+        </div>
+      `;
+      openModal('edit-record-modal');
+    }
+
+    function confirmDeleteParent(id) {
+      const p = parentsData.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modal-title').textContent = 'Delete Parent Record';
+      document.getElementById('modal-body').innerHTML = `<p>Remove parent <strong>${p.name}</strong> (<span class="font-mono">${p.phone}</span>) from the SMS directory?</p>`;
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        parentsData = parentsData.filter(x => x.id !== id);
+        closeModal('confirm-modal');
+        toast(`Deleted parent ${p.name}`);
+        renderView();
+      };
+      openModal('confirm-modal');
+    }
+
+    function openAddEmployee() {
+      editContext = { type: 'employee-new' };
+      document.getElementById('edit-modal-title').textContent = 'Add New Employee';
+      document.getElementById('edit-record-form').innerHTML = `
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Full Name</label><input id="ed-name" required placeholder="e.g., Mwl. Musa Ali" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Phone Number</label><input id="ed-phone" required placeholder="255712000111" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono"></div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Department</label><input id="ed-dept" required placeholder="e.g., Science" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Staff Type</label>
+            <select id="ed-type" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              <option>Teacher</option><option>Non-Teaching</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('edit-record-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-palm-700">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold">Add Employee</button>
+        </div>
+      `;
+      openModal('edit-record-modal');
+    }
+
+    function openEditEmployee(id) {
+      const emp = employeesData.find(x => x.id === id);
+      if (!emp) return;
+      editContext = { type: 'employee', id };
+      document.getElementById('edit-modal-title').textContent = 'Edit Employee Record';
+      document.getElementById('edit-record-form').innerHTML = `
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Full Name</label><input id="ed-name" required value="${emp.name}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Phone Number</label><input id="ed-phone" required value="${emp.phone}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950 font-mono"></div>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Department</label><input id="ed-dept" required value="${emp.department}" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950"></div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Staff Type</label>
+            <select id="ed-type" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              <option ${emp.type === 'Teacher' ? 'selected' : ''}>Teacher</option>
+              <option ${emp.type === 'Non-Teaching' ? 'selected' : ''}>Non-Teaching</option>
+            </select>
+          </div>
+          <div><label class="block text-xs font-medium mb-1 opacity-80">Status</label>
+            <select id="ed-status" class="w-full rounded-xl px-3 py-2 border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950">
+              <option ${emp.status === 'Active' ? 'selected' : ''}>Active</option>
+              <option ${emp.status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('edit-record-modal')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-palm-700">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-palm-950 font-bold">Save Changes</button>
+        </div>
+      `;
+      openModal('edit-record-modal');
+    }
+
+    function confirmDeleteEmployee(id) {
+      const emp = employeesData.find(x => x.id === id);
+      if (!emp) return;
+      document.getElementById('modal-title').textContent = 'Delete Employee Record';
+      document.getElementById('modal-body').innerHTML = `<p>Remove employee <strong>${emp.name}</strong> (<span class="font-mono">${emp.phone}</span>) from the SMS directory?</p>`;
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        employeesData = employeesData.filter(x => x.id !== id);
+        closeModal('confirm-modal');
+        toast(`Deleted employee ${emp.name}`);
+        renderView();
+      };
+      openModal('confirm-modal');
+    }
+
+    function handleSaveEdit(e) {
+      e.preventDefault();
+      if (!editContext) return;
+      if (editContext.type === 'student') {
+        const s = studentsData.find(x => x.adm === editContext.adm);
+        if (s) {
+          s.name = document.getElementById('ed-name').value;
+          s.adm = document.getElementById('ed-adm').value;
+          s.phone = document.getElementById('ed-phone').value;
+          s.code = document.getElementById('ed-code').value;
+          s.level = document.getElementById('ed-level').value;
+          s.className = document.getElementById('ed-class').value;
+          toast(`Updated student ${s.name}`);
+        }
+      } else if (editContext.type === 'parent') {
+        const p = parentsData.find(x => x.id === editContext.id);
+        if (p) {
+          p.name = document.getElementById('ed-name').value;
+          p.phone = document.getElementById('ed-phone').value;
+          p.status = document.getElementById('ed-status').value;
+          toast(`Updated parent ${p.name}`);
+        }
+      } else if (editContext.type === 'employee') {
+        const emp = employeesData.find(x => x.id === editContext.id);
+        if (emp) {
+          emp.name = document.getElementById('ed-name').value;
+          emp.phone = document.getElementById('ed-phone').value;
+          emp.department = document.getElementById('ed-dept').value;
+          emp.type = document.getElementById('ed-type').value;
+          emp.status = document.getElementById('ed-status').value;
+          toast(`Updated employee ${emp.name}`);
+        }
+      } else if (editContext.type === 'employee-new') {
+        employeesData.unshift({
+          id: Date.now(),
+          name: document.getElementById('ed-name').value,
+          phone: document.getElementById('ed-phone').value,
+          department: document.getElementById('ed-dept').value,
+          type: document.getElementById('ed-type').value,
+          status: 'Active',
+        });
+        toast('New employee added!');
+      }
+      closeModal('edit-record-modal');
+      renderView();
+    }
+
+    function filterParents() {
+      const q = document.getElementById('parent-search').value.toLowerCase();
+      renderParentsRows(parentsData.filter(p =>
+        p.name.toLowerCase().includes(q) || p.phone.includes(q) || p.students.join(' ').toLowerCase().includes(q)
+      ));
+    }
+
+    function handleAddParent(e) {
+      e.preventDefault();
+      parentsData.unshift({
+        id: Date.now(),
+        name: document.getElementById('p-name').value,
+        phone: document.getElementById('p-phone').value,
+        students: [`${document.getElementById('p-student').value} (${document.getElementById('p-class').value})`],
+        adm: document.getElementById('p-adm').value,
+        status: document.getElementById('p-status').value,
+      });
+      closeModal('add-parent-modal');
+      toast('Parent registered and linked to student!');
+      if (activeView === 'parents') renderParentsRows(parentsData);
+    }
+
+    function useTemplate(idx) {
+      bulkMessageText = templatesData[idx].text;
+      navigate('bulk-sms');
+      toast(`Loaded "${templatesData[idx].title}" template`);
+    }
+
+    function insertVar(v) {
+      const ta = document.getElementById('bulk-editor');
+      const start = ta.selectionStart;
+      ta.value = ta.value.slice(0, start) + v + ta.value.slice(ta.selectionEnd);
+      bulkMessageText = ta.value;
+      ta.focus();
+      updateBulkMetrics();
+    }
+
+    function onBulkInput() {
+      bulkMessageText = document.getElementById('bulk-editor').value;
+      updateBulkMetrics();
+    }
+
+    function updateAudienceCount() {
+      bulkRecipients = Number(document.getElementById('bulk-audience').value);
+      updateBulkMetrics();
+    }
+
+    function updateBulkMetrics() {
+      const isUnicode = /[^\x00-\x7F]/.test(bulkMessageText);
+      const len = bulkMessageText.length;
+      const seg = len === 0 ? 0 : (isUnicode ? (len <= 70 ? 1 : Math.ceil(len / 67)) : (len <= 160 ? 1 : Math.ceil(len / 153)));
+      const cost = bulkRecipients * seg * 25;
+      document.getElementById('bulk-metrics').innerHTML = `
+        <span>Chars: <strong>${len}</strong> (${isUnicode ? 'Unicode' : 'GSM-7'})</span>
+        <span>Segments: <strong>${seg}</strong></span>
+        <span>Recipients: <strong>${bulkRecipients}</strong></span>
+        <span>Est. Cost: <strong class="text-gold-600 dark:text-gold-400">TZS ${cost.toLocaleString()}</strong></span>
+      `;
+      document.getElementById('phone-preview').textContent = bulkMessageText
+        .replaceAll('{parent_name}', 'Amina Hassan')
+        .replaceAll('{student_name}', 'Juma Hassan')
+        .replaceAll('{term}', activeExamName)
+        .replaceAll('{admission_number}', 'ZP30609/0014/2026')
+        .replaceAll('{class}', 'Form 2A')
+        .replaceAll('{access_code}', 'PA-8492-X')
+        .replaceAll('{results_link}', 'https://thepalmacademy2035.blogspot.com')
+        .replaceAll('{school_name}', 'The Palm Academy');
+    }
+
+    function confirmBulkAction(action) {
+      document.getElementById('modal-title').textContent = action;
+      document.getElementById('modal-body').innerHTML = `
+        <p>You are about to queue <strong>${action}</strong> for <strong>${bulkRecipients}</strong> recipients via the configured Tanzania SMS gateway.</p>
+        <p class="text-xs opacity-75">Duplicate phone numbers within this campaign will be automatically prevented.</p>
+      `;
+      document.getElementById('modal-confirm-btn').onclick = () => {
+        closeModal('confirm-modal');
+        toast('SMS is not connected. Nothing was sent.', 'error');
+      };
+      openModal('confirm-modal');
+    }
+
+    // --- WhatsApp (separate from SMS) ---
+    const wa = { url: '', template: 'exam_results', lang: 'en', history: [] };
+    const waInput = 'w-full rounded-xl px-3 py-2 text-sm border border-slate-300 dark:border-palm-700 bg-slate-50 dark:bg-palm-950';
+    const waBtn = 'px-4 py-2 rounded-xl bg-gold-500 text-palm-950 font-bold text-sm';
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const waVal = id => document.getElementById(id).value.trim();
+
+    function waPhone(raw) {
+      let p = String(raw).replace(/[\s+\-]/g, '');
+      if (/^0\d{9}$/.test(p)) p = '255' + p.slice(1);
+      return /^255[67]\d{8}$/.test(p) ? p : null;
+    }
+    // Skips missing codes and bad numbers
+    const waReady = level => studentsData.filter(s => (level === 'All' || s.level === level) && s.code && s.code !== '—' && waPhone(s.phone));
+
+    function renderWhatsApp(main) {
+      const field = (label, html) => `<label class="block text-xs font-medium space-y-1"><span>${label}</span>${html}</label>`;
+      if (activeView === 'wa-report') {
+        const rows = waReportRows();
+        const total = k => rows.reduce((n, r) => n + r[k], 0);
+        const notReady = studentsData.filter(s => waProblem(s));
+        const line = (r, name) => `<tr><td class="py-2 font-bold">${name}</td>${REPORT_KEYS.map(k => `<td>${r ? r[k] : total(k)}</td>`).join('')}</tr>`;
+        main.innerHTML = `<div class="${cardClass()} space-y-3 overflow-x-auto">
+          <h3 class="font-bold">WhatsApp Report</h3>
+          <select class="${waInput}" onchange="wa.reportTerm=this.value; renderView()">${['First Term','Midterm','Second Term','Annual Term'].map(t => `<option ${t === wa.reportTerm ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          <table class="w-full text-sm text-left"><tr>${['Group','Students','Parent numbers','Ready','Not ready','Accepted','Failed','Not sent'].map(h => `<th class="pr-3">${h}</th>`).join('')}</tr>
+          ${rows.map(r => line(r, r.group)).join('')}${line(null, 'Total')}</table>
+          <button class="${waBtn}" onclick="downloadReport()">Download report (CSV)</button></div>
+          <div class="${cardClass()}"><h4 class="font-bold mb-2">Not ready (${notReady.length})</h4>
+          ${notReady.map(s => `<p class="text-sm">${esc(s.name)} · ${esc(s.adm)} · ${esc(s.className)}: ${waProblem(s)}</p>`).join('') || '<p class="text-sm">Everyone is ready.</p>'}</div>`;
+      } else if (activeView === 'wa-settings') {
+        main.innerHTML = `<div class="${cardClass()} max-w-xl space-y-3">
+          <h3 class="font-bold">WhatsApp Connection</h3>
+          ${field('Your server address (whatsapp.php)', `<input id="wa-url" value="${esc(wa.url)}" placeholder="https://yourschool.example/whatsapp.php" class="${waInput}">`)}
+          ${field('Approved template name', `<input id="wa-template" value="${esc(wa.template)}" class="${waInput}">`)}
+          ${field('Template language code', `<input id="wa-lang" value="${esc(wa.lang)}" class="${waInput}">`)}
+          <p class="text-xs opacity-70">API tokens go in whatsapp.php on your server, never here. These settings reset on refresh.</p>
+          <button class="${waBtn}" onclick="wa.url=waVal('wa-url'); wa.template=waVal('wa-template'); wa.lang=waVal('wa-lang'); toast('WhatsApp settings applied')">Apply</button></div>`;
+      } else if (activeView === 'wa-history') {
+        main.innerHTML = `<div class="${cardClass()} overflow-x-auto"><h3 class="font-bold mb-3">WhatsApp History</h3>
+          <table class="w-full text-sm text-left"><tr><th>Time</th><th>Student</th><th>Phone</th><th>Status</th></tr>
+          ${wa.history.map(h => `<tr><td class="py-2">${h.time}</td><td>${esc(h.name)}</td><td>${h.phone}</td><td>${esc(h.status)}</td></tr>`).join('')}</table>
+          ${wa.history.length ? '' : '<p class="text-sm opacity-70 py-4">No WhatsApp messages yet.</p>'}</div>`;
+      } else {
+        main.innerHTML = `<div class="${cardClass()} max-w-xl space-y-3">
+          <h3 class="font-bold">Send Results by WhatsApp</h3>
+          <p class="text-xs opacity-70">${wa.url ? 'Server address set.' : 'Not connected yet: nothing will be sent.'}</p>
+          ${field('Term', `<select id="wa-term" class="${waInput}"><option>First Term</option><option>Midterm</option><option>Second Term</option><option>Annual Term</option></select>`)}
+          ${field('Level', `<select id="wa-level" class="${waInput}"><option>All</option><option>KG</option><option>Standard</option><option>Form</option></select>`)}
+          ${field('Staff password (checked by your server)', `<input id="wa-key" type="password" class="${waInput}">`)}
+          ${field('Test number', `<input id="wa-test" placeholder="0712345678" class="${waInput}">`)}
+          <label class="flex gap-2 text-xs"><input type="checkbox" id="wa-optin"> These parents agreed to receive WhatsApp messages</label>
+          <div class="flex gap-2"><button class="${waBtn}" onclick="waSend(true)">Send one test</button><button class="${waBtn}" onclick="waSend(false)">Send to parents</button></div></div>`;
+      }
+    }
+
+    function waSend(test) {
+      if (!wa.url) return toast('WhatsApp is not connected. Nothing was sent.', 'error');
+      const term = waVal('wa-term'), key = waVal('wa-key');
+      let list = waReady(waVal('wa-level'));
+      if (test) {
+        const phone = waPhone(waVal('wa-test'));
+        if (!phone) return toast('Enter a valid test number', 'error');
+        list = [{ name: 'Test Student', adm: 'TEST', code: 'TEST', phone }];
+      } else if (!document.getElementById('wa-optin').checked) return toast('Confirm parent consent first', 'error');
+      if (!list.length) return toast('No students with a real code and valid number', 'error');
+      document.getElementById('modal-title').textContent = 'Send WhatsApp';
+      document.getElementById('modal-body').textContent = `Send ${list.length} WhatsApp message(s) for ${term}?`;
+      document.getElementById('modal-confirm-btn').onclick = async () => {
+        closeModal('confirm-modal');
+        let ok = 0;
+        for (const s of list) {
+          const phone = waPhone(s.phone);
+          let status = 'Failed';
+          try {
+            const r = await fetch(wa.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Staff-Key': key },
+              body: JSON.stringify({ to: phone, template: wa.template, lang: wa.lang,
+                params: [term, s.name, s.adm, s.code, 'https://thepalmacademy2035.blogspot.com'] }) });
+            if (r.ok) { status = 'Accepted'; ok++; } else status = 'Failed (' + r.status + ')';
+          } catch { status = 'Failed (no connection)'; }
+          wa.history.unshift({ time: new Date().toLocaleString(), name: s.name, phone, status, adm: s.adm, term });
+        }
+        toast(`${ok} of ${list.length} accepted for delivery`, ok ? 'success' : 'error');
+        if (activeView === 'wa-history') renderView();
+      };
+      openModal('confirm-modal');
+    }
+
+    const REPORT_KEYS = ['students', 'numbers', 'ready', 'notReady', 'accepted', 'failed', 'notSent'];
+    wa.reportTerm = 'First Term';
+    const waProblem = s => (!s.code || s.code === '—') ? 'no access code' : !waPhone(s.phone) ? 'bad or missing number' : '';
+
+    function waReportRows() {
+      return ['KG', 'Standard', 'Form'].map(group => {
+        const list = studentsData.filter(s => s.level === group);
+        // history is newest first, so find() gives the latest attempt
+        const last = list.filter(s => !waProblem(s)).map(s => wa.history.find(h => h.adm === s.adm && h.term === wa.reportTerm)?.status);
+        return { group, students: list.length, numbers: new Set(list.map(s => waPhone(s.phone)).filter(Boolean)).size,
+          ready: last.length, notReady: list.length - last.length,
+          accepted: last.filter(x => x === 'Accepted').length,
+          failed: last.filter(x => x && x !== 'Accepted').length,
+          notSent: last.filter(x => !x).length };
+      });
+    }
+
+    function downloadReport() {
+      const csv = [['Term', 'Group', 'Students', 'Parent numbers', 'Ready', 'Not ready', 'Accepted', 'Failed', 'Not sent'],
+        ...waReportRows().map(r => [wa.reportTerm, r.group, ...REPORT_KEYS.map(k => r[k])])].map(r => r.join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'whatsapp_report.csv';
+      a.click();
+    }
+
+    const sync = { url: '' };
+    async function syncSheet() {
+      sync.url = waVal('sync-url');
+      const key = waVal('sync-key');
+      if (!sync.url || !key) return toast('Enter the sync address and password. Nothing was synced.', 'error');
+      try {
+        const text = await (await fetch(sync.url + '?key=' + encodeURIComponent(key))).text();
+        if (!text.toLowerCase().startsWith('student name,student id,access code')) throw new Error();
+        handleCSVUpload({ target: { files: [new Blob([text])], value: '' } }, 'access-code');
+      } catch {
+        toast('Sync failed. Check the address, password and column headings.', 'error');
+      }
+    }
+
+    // --- Cloudflare D1 (through your Worker) ---
+    const db = { url: '', key: '', loaded: false };
+    function renderDatabase(main) {
+      main.innerHTML = `<div class="${cardClass()} max-w-xl space-y-3">
+        <h3 class="font-bold">Cloudflare Database</h3>
+        <input id="db-url" value="${esc(db.url)}" placeholder="https://your-worker.workers.dev" class="${waInput}">
+        <input id="db-key" type="password" value="${esc(db.key)}" placeholder="Database password" class="${waInput}">
+        <p class="text-xs opacity-70">Load first, make your changes, then Save. Loading replaces the students and WhatsApp history on screen.</p>
+        <div class="flex gap-2"><button class="${waBtn}" onclick="dbLoad()">Load</button><button class="${waBtn}" onclick="dbSave()">Save</button></div></div>`;
+    }
+    async function dbCall(method, body) {
+      db.url = waVal('db-url'); db.key = waVal('db-key');
+      const r = await fetch(db.url, { method, headers: { 'Content-Type': 'application/json', 'X-App-Key': db.key }, body });
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }
+    async function dbLoad() {
+      if (!waVal('db-url')) return toast('Enter your Worker address', 'error');
+      try {
+        const d = await dbCall('GET');
+        studentsData.splice(0, studentsData.length, ...d.students);
+        wa.history.splice(0, wa.history.length, ...d.history);
+        db.loaded = true;
+        toast(`Loaded ${d.students.length} students`);
+      } catch { toast('Could not load. Check the address and password.', 'error'); }
+    }
+    async function dbSave() {
+      if (!db.loaded) return toast('Load from the database first. Nothing was saved.', 'error');
+      if (!studentsData.length) return toast('No students to save. Nothing was changed.', 'error');
+      try {
+        await dbCall('PUT', JSON.stringify({ students: studentsData, history: wa.history }));
+        toast(`Saved ${studentsData.length} students`);
+      } catch { toast('Save failed. Your data was not saved.', 'error'); }
+    }
+
+    // Boot
+    renderSidebar();
+    renderView();
+  </script>
+</body>
+</html>
